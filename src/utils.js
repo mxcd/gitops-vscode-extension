@@ -39,10 +39,7 @@ function Message(type, message) {
 
 // Terminal command
 function TerminalFactory() {
-  if (!vscode.window.terminals[0]) {
-    return vscode.window.createTerminal();
-  }
-  return vscode.window.terminals[0];
+    return vscode.window.createTerminal("GitOps");
 }
 
 module.exports = {
