@@ -16,11 +16,15 @@ class MyTreeDataProvider {
   }
 
   async getChildren() {
-    const gitExtension = await vscode.extensions.getExtension("vscode.git");
+    const gitExtension = vscode.extensions.getExtension("vscode.git");
+    if (!gitExtension) {
+      utils.Message("Error", "Git extension not found.");
+      return [];
+    }
     if (!gitExtension.isActive) {
       await gitExtension.activate();
     }
-    const repository = await gitExtension.exports.getAPI(1).repositories[0];
+    const repository = gitExtension.exports.getAPI(1).repositories[0];
 
     if (!repository) {
       utils.Message("Error", "No Git repository found.");
@@ -28,14 +32,18 @@ class MyTreeDataProvider {
     }
 
     const changes = await repository.diffWithHEAD();
-    const modifiedFiles = changes.filter((change) => change.status !== "D");
+    const secretFiles = changes.filter(
+      (change) =>
+        change.status !== "D" &&
+        change.uri.fsPath.match(/\.gitops\.secret\.enc\.yml$/)
+    );
 
-    return modifiedFiles.map((change) => ({
+    return secretFiles.map((change) => ({
       label: utils.getRelativePath(change.uri.fsPath),
       command: {
         command: "gitops-vs-toolpack.applySecrets",
         title: "Apply this GitOps secret",
-        arguments: [utils.getWorkspacePath()],
+        arguments: [change.uri],
       },
     }));
   }
